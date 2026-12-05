@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="AYMAN.Brain.Core/AYMAN.Brain.Core.csproj" />
+  <Project Path="AYMAN.Brain.Providers/AYMAN.Brain.Providers.csproj" />
+  <Project Path="AYMAN.Brain.Test/AYMAN.Brain.Test.csproj" />
+</Solution>
