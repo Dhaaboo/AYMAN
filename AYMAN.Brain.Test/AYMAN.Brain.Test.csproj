@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AYMAN.Brain.Core\AYMAN.Brain.Core.csproj" />
+    <ProjectReference Include="..\AYMAN.Brain.Providers\AYMAN.Brain.Providers.csproj" />
+    <ProjectReference Include="..\AYMAN.Brain.Storage\AYMAN.Brain.Storage.csproj" />
+  </ItemGroup>
+
+</Project>
