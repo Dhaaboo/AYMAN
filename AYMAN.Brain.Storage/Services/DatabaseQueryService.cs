@@ -1,7 +1,9 @@
-﻿
+
 using AYMAN.Brain.Core.Interfaces;
+using AYMAN.Brain.Core.Services;
 using AYMAN.Brain.Storage.Data;
 using Microsoft.EntityFrameworkCore;
+using static AYMAN.Brain.Storage.Validation.InputValidator;
 
 namespace AYMAN.Brain.Storage.Services;
 
@@ -139,7 +141,7 @@ public sealed class DatabaseQueryService : IDatabaseQueryService
             .ToListAsync(cancellationToken);
 
         return messages
-            .Where(x => !IsSearchCommand(x.Content))
+            .Where(x => !SearchCommands.IsCommand(x.Content))
             .Where(x => !IsPreviousSearchResponse(x.Role, x.Content))
             .Where(x => !IsDatabaseSearchRecord(x.Content))
             .Take(limit)
@@ -155,30 +157,6 @@ public sealed class DatabaseQueryService : IDatabaseQueryService
     // =========================================
     // SEARCH FILTERS
     // =========================================
-
-    private static bool IsSearchCommand(string content)
-    {
-        if (string.IsNullOrWhiteSpace(content))
-            return false;
-
-        var text = content.TrimStart();
-
-        string[] prefixes =
-        [
-            "search:",
-            "search ",
-            "raadi:",
-            "raadi ",
-            "ka raadi ",
-            "find in database:",
-            "Database search:"
-        ];
-
-        return prefixes.Any(prefix =>
-            text.StartsWith(
-                prefix,
-                StringComparison.OrdinalIgnoreCase));
-    }
 
     private static bool IsPreviousSearchResponse(
         string role,
@@ -236,23 +214,6 @@ public sealed class DatabaseQueryService : IDatabaseQueryService
     // =========================================
     // VALIDATION
     // =========================================
-
-    private static void ValidateUserId(string userId)
-    {
-        if (string.IsNullOrWhiteSpace(userId))
-        {
-            throw new ArgumentException(
-                "User ID madhan ma noqon karo.",
-                nameof(userId));
-        }
-
-        if (userId.Trim().Length > 100)
-        {
-            throw new ArgumentException(
-                "User ID kama badnaan karo 100 characters.",
-                nameof(userId));
-        }
-    }
 
     private static void ValidateSearchTerm(string searchTerm)
     {

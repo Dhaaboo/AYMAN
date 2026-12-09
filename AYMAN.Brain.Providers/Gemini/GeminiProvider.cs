@@ -12,7 +12,6 @@ public class GeminiProvider : IAiProvider
 
     public string ProviderName => "Gemini";
 
-    //public string ModelName => "gemini-3.8-flash";
     public string ModelName => "gemini-3.5-flash-lite";
 
     public GeminiProvider(IConfiguration configuration)

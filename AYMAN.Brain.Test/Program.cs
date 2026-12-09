@@ -1,4 +1,4 @@
-﻿
+
 using AYMAN.Brain.Core.Conversations;
 using AYMAN.Brain.Core.Interfaces;
 using AYMAN.Brain.Core.Models;
@@ -24,12 +24,13 @@ services.AddAymanProviders(configuration);
 services.AddAymanStorage(configuration);
 
 using var serviceProvider = services.BuildServiceProvider();
+using var scope = serviceProvider.CreateScope();
 
-var brain = serviceProvider.GetRequiredService<AiBrainService>();
-var modelSelector = serviceProvider.GetRequiredService<AiModelSelector>();
-var memoryService = serviceProvider.GetRequiredService<IAiMemoryService>();
-var conversationService = serviceProvider.GetRequiredService<IConversationService>();
-var databaseService = serviceProvider.GetRequiredService<IDatabaseQueryService>();
+var brain = scope.ServiceProvider.GetRequiredService<AiBrainService>();
+var modelSelector = scope.ServiceProvider.GetRequiredService<AiModelSelector>();
+var memoryService = scope.ServiceProvider.GetRequiredService<IAiMemoryService>();
+var conversationService = scope.ServiceProvider.GetRequiredService<IConversationService>();
+var databaseService = scope.ServiceProvider.GetRequiredService<IDatabaseQueryService>();
 
 Console.WriteLine("==================================");
 Console.WriteLine("          AYMAN AI BRAIN");
@@ -348,7 +349,7 @@ async Task RunChatAsync(int conversationId)
             continue;
         }
 
-        if (TryGetSearchTerm(input, out var searchTerm))
+        if (SearchCommands.TryGetTerm(input, out var searchTerm))
         {
             await SearchDatabaseWithGeminiAsync(
                 searchTerm,
@@ -541,12 +542,9 @@ async Task SendNormalMessageAsync(
         "user",
         input);
 
-    chatHistory.Add(new AiMessage
-    {
-        Role = "user",
-        Content = input
-    });
-
+    // The providers append Prompt as the final user message, so the history
+    // passed here must NOT already contain the current input (it would be
+    // sent to the model twice). The history is updated only after success.
     var request = new AiRequest
     {
         UserId = userId,
@@ -554,7 +552,7 @@ async Task SendNormalMessageAsync(
         SystemPrompt = systemPrompt,
         Temperature = 0.7f,
         MaxTokens = 2048,
-        Messages = chatHistory
+        Messages = chatHistory.ToList()
     };
 
     try
@@ -583,6 +581,12 @@ async Task SendNormalMessageAsync(
 
         chatHistory.Add(new AiMessage
         {
+            Role = "user",
+            Content = input
+        });
+
+        chatHistory.Add(new AiMessage
+        {
             Role = "assistant",
             Content = response.Content
         });
@@ -591,30 +595,4 @@ async Task SendNormalMessageAsync(
     {
         Console.WriteLine($"\nAYMAN Error: {ex.Message}");
     }
-}
-
-static bool TryGetSearchTerm(string input, out string searchTerm)
-{
-    string[] prefixes =
-    [
-        "search:",
-        "search ",
-        "raadi:",
-        "raadi ",
-        "ka raadi "
-    ];
-
-    foreach (var prefix in prefixes)
-    {
-        if (input.StartsWith(
-            prefix,
-            StringComparison.OrdinalIgnoreCase))
-        {
-            searchTerm = input[prefix.Length..].Trim();
-            return !string.IsNullOrWhiteSpace(searchTerm);
-        }
-    }
-
-    searchTerm = string.Empty;
-    return false;
 }

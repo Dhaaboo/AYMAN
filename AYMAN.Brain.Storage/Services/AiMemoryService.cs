@@ -1,9 +1,9 @@
-﻿
 using AYMAN.Brain.Core.Interfaces;
 using AYMAN.Brain.Core.Models;
 using AYMAN.Brain.Storage.Data;
 using AYMAN.Brain.Storage.Entities;
 using Microsoft.EntityFrameworkCore;
+using static AYMAN.Brain.Storage.Validation.InputValidator;
 
 namespace AYMAN.Brain.Storage.Services;
 
@@ -24,13 +24,11 @@ public class AiMemoryService : IAiMemoryService
     {
         ValidateUserId(userId);
         ValidateMemoryKey(memoryKey);
+        ValidateMemoryValue(memoryValue);
 
-        if (string.IsNullOrWhiteSpace(memoryValue))
-            throw new ArgumentException(
-                "Memory value madhan ma noqon karo.",
-                nameof(memoryValue));
-
+        userId = userId.Trim();
         memoryKey = memoryKey.Trim();
+        memoryValue = memoryValue.Trim();
 
         var memory = await _context.Memories.FirstOrDefaultAsync(
             x => x.UserId == userId &&
@@ -45,7 +43,7 @@ public class AiMemoryService : IAiMemoryService
             {
                 UserId = userId,
                 MemoryKey = memoryKey,
-                MemoryValue = memoryValue.Trim(),
+                MemoryValue = memoryValue,
                 CreatedAt = now,
                 UpdatedAt = now
             };
@@ -56,7 +54,7 @@ public class AiMemoryService : IAiMemoryService
         }
         else
         {
-            memory.MemoryValue = memoryValue.Trim();
+            memory.MemoryValue = memoryValue;
             memory.UpdatedAt = now;
         }
 
@@ -71,10 +69,13 @@ public class AiMemoryService : IAiMemoryService
         ValidateUserId(userId);
         ValidateMemoryKey(memoryKey);
 
+        var normalizedUserId = userId.Trim();
+        var normalizedKey = memoryKey.Trim();
+
         return await _context.Memories
             .AsNoTracking()
-            .Where(x => x.UserId == userId &&
-                        x.MemoryKey == memoryKey.Trim())
+            .Where(x => x.UserId == normalizedUserId &&
+                        x.MemoryKey == normalizedKey)
             .Select(x => x.MemoryValue)
             .FirstOrDefaultAsync(cancellationToken);
     }
@@ -85,9 +86,11 @@ public class AiMemoryService : IAiMemoryService
     {
         ValidateUserId(userId);
 
+        var normalizedUserId = userId.Trim();
+
         return await _context.Memories
             .AsNoTracking()
-            .Where(x => x.UserId == userId)
+            .Where(x => x.UserId == normalizedUserId)
             .OrderBy(x => x.MemoryKey)
             .Select(x => new AiMemoryInfo
             {
@@ -107,9 +110,12 @@ public class AiMemoryService : IAiMemoryService
         ValidateUserId(userId);
         ValidateMemoryKey(memoryKey);
 
+        var normalizedUserId = userId.Trim();
+        var normalizedKey = memoryKey.Trim();
+
         var memory = await _context.Memories.FirstOrDefaultAsync(
-            x => x.UserId == userId &&
-                 x.MemoryKey == memoryKey.Trim(),
+            x => x.UserId == normalizedUserId &&
+                 x.MemoryKey == normalizedKey,
             cancellationToken);
 
         if (memory is null)
@@ -120,19 +126,6 @@ public class AiMemoryService : IAiMemoryService
         await _context.SaveChangesAsync(cancellationToken);
     }
 
-    private static void ValidateUserId(string userId)
-    {
-        if (string.IsNullOrWhiteSpace(userId))
-            throw new ArgumentException(
-                "User ID madhan ma noqon karo.",
-                nameof(userId));
-
-        if (userId.Length > 450)
-            throw new ArgumentException(
-                "User ID wuxuu ka badan yahay 450 characters.",
-                nameof(userId));
-    }
-
     private static void ValidateMemoryKey(string memoryKey)
     {
         if (string.IsNullOrWhiteSpace(memoryKey))
@@ -140,9 +133,22 @@ public class AiMemoryService : IAiMemoryService
                 "Memory key madhan ma noqon karo.",
                 nameof(memoryKey));
 
-        if (memoryKey.Trim().Length > 200)
+        if (memoryKey.Trim().Length > MaxMemoryKeyLength)
             throw new ArgumentException(
-                "Memory key wuxuu ka badan yahay 200 characters.",
+                $"Memory key kama badnaan karo {MaxMemoryKeyLength} characters.",
                 nameof(memoryKey));
+    }
+
+    private static void ValidateMemoryValue(string memoryValue)
+    {
+        if (string.IsNullOrWhiteSpace(memoryValue))
+            throw new ArgumentException(
+                "Memory value madhan ma noqon karo.",
+                nameof(memoryValue));
+
+        if (memoryValue.Trim().Length > MaxMemoryValueLength)
+            throw new ArgumentException(
+                $"Memory value kama badnaan karo {MaxMemoryValueLength} characters.",
+                nameof(memoryValue));
     }
 }

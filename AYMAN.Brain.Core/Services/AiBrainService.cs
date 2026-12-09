@@ -1,4 +1,4 @@
-﻿
+
 using AYMAN.Brain.Core.Interfaces;
 using AYMAN.Brain.Core.Models;
 using System.Diagnostics;
@@ -40,9 +40,7 @@ public class AiBrainService
             };
         }
 
-        var searchTerm = GetSearchTerm(request.Prompt);
-
-        if (!string.IsNullOrWhiteSpace(searchTerm))
+        if (SearchCommands.TryGetTerm(request.Prompt, out var searchTerm))
         {
             await AddSearchContextAsync(
                 request,
@@ -51,7 +49,7 @@ public class AiBrainService
 
             // Ka saar fariinta amarka raadinta chat history-ga
             request.Messages = request.Messages
-                .Where(m => !IsSearchCommand(m.Content))
+                .Where(m => !SearchCommands.IsCommand(m.Content))
                 .ToList();
         }
         else
@@ -196,61 +194,6 @@ public class AiBrainService
             "\n\nDATABASE INFORMATION PROVIDED BY AYMAN:\n" +
             databaseContext +
             "\nUse these real results. Do not invent statistics.";
-    }
-
-    private static string? GetSearchTerm(string prompt)
-    {
-        if (string.IsNullOrWhiteSpace(prompt))
-            return null;
-
-        string[] prefixes =
-        [
-            "search:",
-            "search ",
-            "raadi:",
-            "raadi ",
-            "ka raadi ",
-            "find in database:"
-        ];
-
-        foreach (var prefix in prefixes)
-        {
-            if (prompt.StartsWith(
-                prefix,
-                StringComparison.OrdinalIgnoreCase))
-            {
-                var term = prompt[prefix.Length..].Trim();
-
-                return string.IsNullOrWhiteSpace(term)
-                    ? null
-                    : term;
-            }
-        }
-
-        return null;
-    }
-
-    private static bool IsSearchCommand(string? content)
-    {
-        if (string.IsNullOrWhiteSpace(content))
-            return false;
-
-        string[] prefixes =
-        [
-            "search:",
-            "search ",
-            "raadi:",
-            "raadi ",
-            "ka raadi ",
-            "find in database:"
-        ];
-
-        var text = content.TrimStart();
-
-        return prefixes.Any(prefix =>
-            text.StartsWith(
-                prefix,
-                StringComparison.OrdinalIgnoreCase));
     }
 
     private async Task<AiResponse> ExecuteWithRetryAsync(

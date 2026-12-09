@@ -1,8 +1,9 @@
-﻿
+
 using AYMAN.Brain.Core.Interfaces;
 using AYMAN.Brain.Core.Models.Conversations;
 using AYMAN.Brain.Storage.Data;
 using Microsoft.EntityFrameworkCore;
+using static AYMAN.Brain.Storage.Validation.InputValidator;
 
 namespace AYMAN.Brain.Storage.Services;
 
@@ -190,19 +191,6 @@ public sealed class ConversationService : IConversationService
                 x => x.Id == conversationId &&
                      x.UserId == userId.Trim(),
                 cancellationToken);
-    }
-
-    private static void ValidateUserId(string userId)
-    {
-        if (string.IsNullOrWhiteSpace(userId))
-            throw new ArgumentException(
-                "User ID madhan ma noqon karo.",
-                nameof(userId));
-
-        if (userId.Trim().Length > 100)
-            throw new ArgumentException(
-                "User ID kama badnaan karo 100 characters.",
-                nameof(userId));
     }
 
     private static void ValidateConversationId(int conversationId)
