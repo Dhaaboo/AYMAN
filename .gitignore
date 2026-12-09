@@ -361,3 +361,27 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# ==========================================
+# AYMAN - Secrets and Credentials
+# ==========================================
+
+# .NET User Secrets (extra protection)
+**/secrets.json
+**/secrets.*.json
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Local configuration
+**/*.local.json
+
+# Secret directories
+secrets/
+
+# Private keys and certificates
+*.key
+*.pem
+*.p12
